@@ -43,3 +43,15 @@ export function ageOn(birthDate: string, date: string) {
     Number(date.slice(5) < birthDate.slice(5))
   );
 }
+
+export function longDateLabel(date: string) {
+  const value = new Date(date + "T12:00:00-03:00");
+  const options = { timeZone: TIME_ZONE } as const;
+  const day = new Intl.DateTimeFormat("pt-BR", { ...options, day: "numeric", month: "short", year: "numeric" })
+    .formatToParts(value)
+    .filter((part) => part.type !== "literal")
+    .map((part) => part.value.replace(".", ""))
+    .join(" ");
+  const weekday = new Intl.DateTimeFormat("pt-BR", { ...options, weekday: "long" }).format(value);
+  return day + " · " + weekday.charAt(0).toUpperCase() + weekday.slice(1);
+}

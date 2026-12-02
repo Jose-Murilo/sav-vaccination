@@ -1,9 +1,9 @@
 ﻿import { useState } from "react";
-import { ArrowRight, CalendarDays, MapPin, Syringe } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowRight, CalendarDays, MapPin, Plus, Syringe } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { newId, updateData, useSav } from "@/data/store";
 import { formatCpf } from "@/domain/cpf";
-import { dateLabel } from "@/domain/dates";
+import { dateLabel, longDateLabel, slotTime } from "@/domain/dates";
 import type { Appointment, Campaign, Data, TimeSlot } from "@/domain/models";
 import {
   ageRange,
@@ -28,44 +28,59 @@ import { Button } from "@/shared/components/ui/button";
 import { useFeedback } from "@/shared/hooks/use-feedback";
 
 export function CitizenHome() {
-  const { data } = useSav();
-  const session = data.session;
-  const citizen =
-    session?.role === "citizen"
-      ? data.citizens.find((item) => item.id === session.citizenId)
-      : undefined;
-  const count = data.campaigns.filter(
-    (item) => campaignStatus(item) === "open",
-  ).length;
-  return (
-    <>
-      <PageHeading
-        title={`Olá, ${citizen?.name.split(" ")[0] ?? "cidadão"}!`}
-        description="Encontre uma campanha de vacinação e acompanhe seus atendimentos."
-      />
-      <section className="welcome-panel">
-        <Syringe size={28} aria-hidden="true" />
-        <h2>Vacinação mais perto de você</h2>
-        <p>
-          Há {count} {count === 1 ? "campanha ativa" : "campanhas ativas"} no
-          sistema.
-        </p>
-        <Link className="button button-light" to="/cidadao/campanhas">
-          Consultar campanhas <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-      </section>
-      <section className="panel home-appointments">
-        <CalendarDays size={23} aria-hidden="true" />
-        <div>
-          <h2>Meus agendamentos</h2>
-          <p>Veja suas próximas reservas e o histórico de atendimentos.</p>
-        </div>
-        <Link className="button button-outline" to="/cidadao/agendamentos">
-          Ver agendamentos
-        </Link>
-      </section>
-    </>
-  );
+  const { data } = useSav()
+  const session = data.session
+  const citizen = session?.role === 'citizen' ? data.citizens.find((item) => item.id === session.citizenId) : undefined
+  const campaigns = data.campaigns.filter((campaign) => campaignStatus(campaign) === 'open')
+  const appointments = data.appointments.filter((appointment) => appointment.citizenId === citizen?.id)
+  const confirmed = appointments.filter((appointment) => appointment.status === 'scheduled')
+  const [now] = useState(Date.now);
+  const next = confirmed.map((appointment) => appointmentDetails(data, appointment))
+    .filter(({ slot }) => slotTime(slot.date, slot.time) >= now)
+    .sort((a, b) => (a.slot.date + a.slot.time).localeCompare(b.slot.date + b.slot.time))[0]
+  const metrics = [
+    { label: 'Agendamentos confirmados', value: confirmed.length, hint: 'Sua proteção está em dia' },
+    { label: 'Doses no histórico', value: appointments.filter((item) => item.status === 'attended').length, hint: 'Cuidado que continua' },
+    { label: 'Campanhas ativas', value: campaigns.length, hint: 'Encontre sua próxima vacina' },
+  ]
+
+  return <div className="citizen-home">
+    <p className="home-breadcrumb">SAV <span aria-hidden="true">/</span> Cidadão</p>
+    <div className="home-heading">
+      <PageHeading title={`Olá, ${citizen?.name.trim().split(/\s+/).slice(0, 2).join(' ') ?? 'cidadão'} 👋`}
+        description="Sua próxima dose de cuidado começa aqui."
+        action={<Link className="button button-primary" to="/cidadao/agendar"><Plus size={16} aria-hidden="true" /> Agendar vacinação</Link>} />
+    </div>
+    <section className="next-appointment" aria-labelledby="next-appointment-title">
+      <div className="next-appointment-copy">
+        <p className="next-appointment-label">Seu próximo cuidado</p>
+        <h2 id="next-appointment-title">{next?.campaign.name ?? 'Nenhum agendamento próximo'}</h2>
+        {next ? <>
+          <p className="next-date">{longDateLabel(next.slot.date)} <span aria-hidden="true">•</span> {next.slot.time}</p>
+          <p className="next-location">{next.unit.name} <span aria-hidden="true">·</span> {next.unit.address}</p>
+        </> : <p className="next-location">Consulte as campanhas para escolher uma unidade e um horário.</p>}
+      </div>
+      <Link className="button button-light" to="/cidadao/agendamentos">Ver meus agendamentos <ArrowRight size={15} aria-hidden="true" /></Link>
+    </section>
+    <dl className="home-metrics">{metrics.map(({ label, value, hint }) => <div className="home-metric" key={label}>
+      <dt>{label}</dt><dd><strong>{value}</strong><span>{hint}</span></dd>
+    </div>)}</dl>
+    <section className="home-campaigns" aria-labelledby="home-campaigns-title">
+      <div className="home-campaigns-heading"><h2 id="home-campaigns-title">Campanhas para você</h2>
+        <Link className="text-action" to="/cidadao/campanhas">Ver todas <ArrowRight size={14} aria-hidden="true" /></Link>
+      </div>
+      {campaigns.length ? <div className="home-campaign-grid">{campaigns.slice(0, 2).map((campaign) =>
+        <article className="home-campaign" key={campaign.id}>
+          <Badge tone="open">Em andamento</Badge>
+          <h3>{campaign.name}</h3>
+          <p>{campaign.vaccine} · {ageRange(campaign)}</p>
+          <Link className="text-action" to={'/cidadao/campanhas?' + new URLSearchParams({ campanha: campaign.id })}>
+            Consultar campanha <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+        </article>
+      )}</div> : <Empty>Nenhuma campanha ativa no momento.</Empty>}
+    </section>
+  </div>
 }
 
 export function CitizenProfile() {
@@ -107,6 +122,8 @@ export function CitizenProfile() {
 export function CitizenCampaigns() {
   const { data } = useSav();
   const [vaccine, setVaccine] = useState("");
+  const [params, setParams] = useSearchParams();
+  const selectedCampaignId = params.get("campanha");
   const [unitId, setUnitId] = useState("");
   const [date, setDate] = useState("");
   const [booking, setBooking] = useState<Campaign>();
@@ -120,7 +137,7 @@ export function CitizenCampaigns() {
     .map((campaign) => ({ campaign, slots: matching(campaign.id) }))
     .filter(
       ({ campaign, slots }) =>
-        (!vaccine || campaign.vaccine === vaccine) &&
+        (!selectedCampaignId || selectedCampaignId === campaign.id) && (!vaccine || campaign.vaccine === vaccine) &&
         ((!unitId && !date) || slots.length > 0),
     );
   return (
@@ -164,10 +181,11 @@ export function CitizenCampaigns() {
             onChange={(event) => setDate(event.target.value)}
           />
         </Field>
-        {(vaccine || unitId || date) && (
+        {(selectedCampaignId || vaccine || unitId || date) && (
           <Button
             variant="outline"
             onClick={() => {
+              setParams({});
               setVaccine("");
               setUnitId("");
               setDate("");

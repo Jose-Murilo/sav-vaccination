@@ -25,6 +25,7 @@ export function AppRoutes() {
       <Route path="cidadao" element={<Layout role="citizen" />}>
         <Route index element={<CitizenHome />} />
         <Route path="campanhas" element={<CitizenCampaigns />} />
+        <Route path="agendar" element={<CitizenCampaigns />} />
         <Route path="agendamentos" element={<CitizenAppointments />} />
         <Route path="cadastro" element={<CitizenProfile />} />
       </Route>
@@ -34,6 +35,7 @@ export function AppRoutes() {
       </Route>
       <Route path="gestor" element={<Layout role="manager" />}>
         <Route index element={<ManagerDashboard />} />
+        <Route path="indicadores" element={<ManagerDashboard />} />
         <Route path="campanhas" element={<ManagerCampaigns />} />
         <Route path="unidades" element={<ManagerUnits />} />
         <Route path="vagas" element={<ManagerSlots />} />

@@ -1,75 +1,45 @@
-# React + TypeScript + Vite
+﻿# SAV — Sistema de Agendamento de Vacinação
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Protótipo acadêmico de Engenharia de Software. O SAV é uma aplicação web para consultar campanhas, reservar horários de vacinação e acompanhar os atendimentos. Os dados iniciais são fictícios e ficam no navegador.
 
-Currently, two official plugins are available:
+## Como executar
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 24 e npm. Na raiz do repositório, execute:
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Abra o endereço exibido pelo Vite. Para conferir a qualidade e visualizar a versão de produção:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm run lint
+npm run build
+npm run preview
 ```
+
+A compilação gera o diretório `dist`. Ele pode ser publicado em hospedagem estática. As rotas usam hash, o que permite recarregar as páginas internas sem regras de redirecionamento na hospedagem. O projeto usa validação manual dos fluxos e não inclui uma suíte automatizada.
+
+## Roteiro para apresentação
+
+1. **Gestor de saúde.** Crie uma campanha com data inicial de hoje e idade mínima zero. Cadastre uma unidade ou selecione a UBS Centro. Em **Configurar vagas**, publique um horário de amanhã dentro do período da campanha, com uma vaga.
+2. **Cidadão.** Troque de perfil e selecione Ana Paula Silva. Abra **Campanhas**, encontre a campanha criada e escolha a unidade e o horário. Confirme e verifique a reserva em **Meus agendamentos**. Para demonstrar cancelamento e reagendamento, reserve com mais de duas horas de antecedência e configure dois horários.
+3. **Profissional de saúde.** Troque de perfil, abra **Agenda**, selecione a unidade e a data, busque por Ana e registre **Compareceu** ou **Faltou**. Recarregue a página para conferir a persistência.
+4. **Gestor de saúde.** Volte ao painel de indicadores, selecione a campanha criada e confira o resultado do atendimento e a ocupação.
+
+As datas de demonstração são calculadas em relação à primeira inicialização. A chave `sav-vaccination.v1` identifica os dados. Para abrir uma demonstração nova, use outro perfil do navegador ou uma sessão privada. Excluir essa chave apaga as alterações locais.
+
+## Organização e decisões
+
+- `src/features` contém as telas de sessão, cidadão, profissional e gestor. Forms e filtros usam estado local à tela.
+- `src/domain` contém os modelos e validações Zod, o horário de Brasília e as regras de cadastro, campanhas, vagas e agendamento.
+- `src/data` contém a base fictícia, a leitura e gravação JSON em LocalStorage e o estado compartilhado em Zustand.
+- `src/shared` e `src/index.css` concentram os componentes comuns e tokens visuais. O Figma é a fonte para estilo e layout. A Inter é servida com o próprio build.
+- O acesso por perfil é demonstrativo. As operações de escrita leem o LocalStorage dentro de uma trava exclusiva quando a Web Locks API está disponível. Sem essa API, a operação relê a versão mais recente antes de gravar, sem garantia de atomicidade entre abas. Outros navegadores ou dispositivos mantêm cópias independentes.
+- A idade é calculada na data da vacinação. Campanhas incluem o último dia do período. Reservas canceladas liberam a vaga. Comparecimentos e faltas permanecem no histórico e contam na ocupação do horário.
+- Use somente dados fictícios. O armazenamento fica restrito ao navegador e pode ser apagado pelas configurações locais.
+
+## Divergência da documentação original
+
+O [PDF de requisitos](docs/requirements.pdf) e sua [transcrição](docs/requirements.md) foram preservados. A restrição acadêmica RNF24 previa HTML, CSS e JavaScript puro sem dependências externas. A decisão posterior adotou React, TypeScript, Vite, Tailwind CSS v4, shadcn/ui, React Router, Zustand, React Hook Form, Zod, Lucide React e date-fns. A RNF23 previa abrir arquivos diretamente no navegador. A distribuição atual usa arquivos estáticos servidos via HTTP. A aplicação permanece inteiramente no cliente, sem servidor de aplicação, banco de dados, APIs de negócio ou autenticação real.

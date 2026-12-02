@@ -2,7 +2,7 @@
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BarChart3, MapPin, Plus, Syringe } from "lucide-react";
+import { BarChart3, MapPin, Plus } from "lucide-react";
 import { newId, updateData, useSav } from "@/data/store";
 import { dateLabel, shiftDate, today } from "@/domain/dates";
 import { campaignInput, slotInput, unitInput } from "@/domain/models";
@@ -105,11 +105,17 @@ export function ManagerCampaigns() {
   const [closing, setClosing] = useState<Campaign>();
   const [message, setMessage] = useState("");
   const feedback = useFeedback();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const list = data.campaigns.filter((item) =>
+    (!filter || campaignStatus(item) === filter) &&
+    (item.name + " " + item.vaccine).toLocaleLowerCase("pt-BR").includes(query.trim().toLocaleLowerCase("pt-BR")),
+  );
   return (
     <>
       <PageHeading
-        title="Campanhas"
-        description="Crie e acompanhe o período das campanhas de vacinação."
+        title="Campanhas de vacinação"
+        description="Crie, acompanhe e mantenha as campanhas da sua rede atualizadas."
         action={
           <Button onClick={() => setEdit("new")}>
             <Plus size={18} aria-hidden="true" /> Nova campanha
@@ -117,42 +123,30 @@ export function ManagerCampaigns() {
         }
       />
       <Feedback message={message} />
-      {data.campaigns.length ? (
-        <div className="card-grid">
-          {data.campaigns.map((item) => {
-            const status = campaignStatus(item);
-            return (
-              <article className="panel campaign-card" key={item.id}>
-                <div className="card-top">
-                  <span className="card-icon">
-                    <Syringe size={21} aria-hidden="true" />
-                  </span>
-                  <Badge tone={status}>{campaignLabels[status]}</Badge>
-                </div>
-                <h2>{item.name}</h2>
-                <p>
-                  {item.vaccine} · {ageRange(item)}
-                </p>
-                <p>
-                  {dateLabel(item.startDate)} a {dateLabel(item.endDate)}
-                </p>
-                <div className="actions">
-                  <Button variant="outline" onClick={() => setEdit(item)}>
-                    Editar
-                  </Button>
-                  {status !== "closed" && (
-                    <Button variant="outline" onClick={() => setClosing(item)}>
-                      Encerrar
-                    </Button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <Empty>Nenhuma campanha cadastrada.</Empty>
-      )}
+      <div className="panel filters">
+      <Field label="Nome ou vacina"><input type="search" placeholder="Buscar campanha…" value={query} onChange={(event) => setQuery(event.target.value)} /></Field>
+      <Field label="Status"><select value={filter} onChange={(event) => setFilter(event.target.value)}>
+        <option value="">Todos os status</option>
+        {Object.entries(campaignLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></Field>
+    </div>
+    {list.length ? <div className="panel table-wrap"><table className="data-table">
+      <caption className="sr-only">Campanhas de vacinação</caption>
+      <thead><tr><th scope="col">Campanha / vacina</th><th scope="col">Público-alvo</th><th scope="col">Período</th><th scope="col">Status</th><th scope="col">Ações</th></tr></thead>
+      <tbody>{list.map((item) => {
+        const status = campaignStatus(item)
+        return <tr key={item.id}>
+          <td data-label="Campanha / vacina"><strong>{item.name}</strong><small>{item.vaccine}</small></td>
+          <td data-label="Público-alvo">{ageRange(item)}</td>
+          <td data-label="Período">{dateLabel(item.startDate)} a {dateLabel(item.endDate)}</td>
+          <td data-label="Status"><Badge tone={status}>{status === 'open' ? 'Em andamento' : campaignLabels[status]}</Badge></td>
+          <td data-label="Ações"><div className="actions">
+            <Button variant="outline" onClick={() => setEdit(item)}>Editar</Button>
+            {status !== 'closed' && <Button variant="outline" onClick={() => setClosing(item)}>Encerrar</Button>}
+          </div></td>
+        </tr>
+      })}</tbody>
+    </table></div> : <Empty>Nenhuma campanha encontrada para os filtros selecionados.</Empty>}
       {edit && (
         <Modal
           title={edit === "new" ? "Nova campanha" : "Editar campanha"}
