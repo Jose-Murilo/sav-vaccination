@@ -1,9 +1,10 @@
-﻿import { useState } from "react";
+﻿import "./unit-schedule.css";
+import { useEffect, useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { newId, updateData, useSav } from "@/data/store";
 import { formatCpf } from "@/domain/cpf";
-import { dateLabel, longDateLabel, slotTime } from "@/domain/dates";
+import { dateLabel, longDateLabel, slotTime, today } from "@/domain/dates";
 import type { Appointment, Data, TimeSlot } from "@/domain/models";
 import {
   ageRange,
@@ -11,6 +12,8 @@ import {
   campaignStatus,
   cancel,
   canChange,
+  findCampaignAppointment,
+  meetsCampaignAge,
   occupied,
   statusLabels,
 } from "@/domain/rules";
@@ -270,16 +273,22 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
   onDone: (message: string) => void
 }) {
   const { data } = useSav()
-  const [now] = useState(Date.now)
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000)
+    return () => window.clearInterval(timer)
+  }, [])
   const campaign = data.campaigns.find((item) => item.id === campaignId)
-  const slots = campaign && campaignStatus(campaign) === "open"
+  const slots = campaign && campaignStatus(campaign, today(new Date(now))) === "open"
     ? data.slots.filter((slot) => slot.campaignId === campaignId && slot.id !== previous?.slotId
       && slot.date >= campaign.startDate && slot.date <= campaign.endDate && slotTime(slot.date, slot.time) > now)
     : []
   const units = data.units.filter((unit) => slots.some((slot) => unit.id === slot.unitId))
-  const [unitFilter, setUnitFilter] = useState(unitId || units[0]?.id || "")
+  const [chosenUnit, setUnitFilter] = useState(units.some((item) => item.id === unitId) ? unitId : units[0]?.id ?? "")
+  const unitFilter = units.some((item) => item.id === chosenUnit) ? chosenUnit : ""
   const dates = [...new Set(slots.filter((slot) => slot.unitId === unitFilter).map((slot) => slot.date))].sort()
-  const [dateFilter, setDateFilter] = useState(date || dates[0] || "")
+  const [chosenDate, setDateFilter] = useState(dates.includes(date) ? date : dates[0] ?? "")
+  const dateFilter = dates.includes(chosenDate) ? chosenDate : ""
   const [selection, setSelection] = useState<TimeSlot>()
   const [review, setReview] = useState(false)
   const feedback = useFeedback()
@@ -289,16 +298,28 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
   const shown = slots.filter((slot) => slot.unitId === unitFilter && slot.date === dateFilter)
     .sort((a, b) => a.time.localeCompare(b.time))
   const unit = data.units.find((item) => item.id === unitFilter)
+  const unitSchedule = !onClose && !review
+  const currentSelection = shown.find((slot) => slot.id === selection?.id && slot.date === selection.date && slot.time === selection.time)
+  const citizen = data.citizens.find((item) => item.id === session.citizenId)
+  const reservation = campaign && !previous && findCampaignAppointment(data, session.citizenId, campaign.id)
+  const matchesAge = (slot: TimeSlot) => !!(citizen && campaign && meetsCampaignAge(citizen, campaign, slot.date))
+  const blocked = unitSchedule && (
+    !campaign ? "Campanha indisponível." :
+    campaignStatus(campaign, today(new Date(now))) === "closed" ? "A campanha está encerrada." :
+    reservation ? "Você já tem um agendamento nesta campanha." :
+    shown.length > 0 && !shown.some(matchesAge) ? "Confira a faixa etária da campanha." : ""
+  )
+  const canReview = !!(currentSelection && !blocked && occupied(data, currentSelection.id) < currentSelection.capacity && (!unitSchedule || matchesAge(currentSelection)))
   const title = review ? "Revisar agendamento" : previous ? "Reagendar vacinação" : "Agendar vacinação"
-  const form = <div className={onClose ? "stack" : "booking-layout"}>
-    <section className={onClose ? "stack" : "panel booking-panel"}>
+  const form = <div className={onClose ? "stack" : unitSchedule ? "unit-schedule-layout" : "booking-layout"}>
+    <section className={onClose ? "stack" : unitSchedule ? "panel unit-schedule-card" : "panel booking-panel"}>
       <div className="card-top"><h2>{campaign?.name ?? "Campanha indisponível"}</h2>{campaign && <Badge tone="open">{ageRange(campaign)}</Badge>}</div>
       {!review && <>
-        <div className="filters">
+        <div className={unitSchedule ? "unit-schedule-fields" : "filters"}>
           <Field label="Unidade de saúde"><select value={unitFilter} onChange={(event) => {
             const id = event.target.value
             setUnitFilter(id)
-            setDateFilter(slots.filter((slot) => slot.unitId === id).map((slot) => slot.date).sort()[0] ?? "")
+            setDateFilter(onClose ? slots.filter((slot) => slot.unitId === id).map((slot) => slot.date).sort()[0] ?? "" : "")
             setSelection(undefined)
           }}><option value="" disabled>Selecione uma unidade</option>{units.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field>
           <Field label="Data disponível"><select value={dateFilter} onChange={(event) => {
@@ -306,25 +327,26 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
             setSelection(undefined)
           }}><option value="" disabled>Selecione uma data</option>{dates.map((item) => <option key={item} value={item}>{dateLabel(item)}</option>)}</select></Field>
         </div>
-        <div><h3>Horários disponíveis</h3><p>As vagas são atualizadas a cada confirmação.</p></div>
+        <div className={unitSchedule ? "unit-schedule-time-heading" : undefined}><h3>Horários disponíveis</h3><p>As vagas são atualizadas a cada confirmação.</p></div>
         {shown.length ? <div className="time-options">{shown.map((slot) => {
           const remaining = slot.capacity - occupied(data, slot.id)
-          return <button type="button" className="slot-option" key={slot.id} disabled={remaining <= 0} aria-pressed={selection?.id === slot.id} onClick={() => setSelection(slot)}>
+          return <button type="button" className="slot-option" key={slot.id} disabled={remaining <= 0 || (unitSchedule && (!!blocked || !matchesAge(slot)))} aria-pressed={currentSelection?.id === slot.id && remaining > 0} onClick={() => setSelection(slot)}>
             <strong>{slot.time}</strong><span>{remaining <= 0 ? "Esgotado" : remaining === 1 ? "1 vaga" : remaining + " vagas"}</span>
           </button>
         })}</div> : <Empty>Sem horários disponíveis para esta campanha.</Empty>}
       </>}
       {review && <p>Confira os dados da reserva antes de confirmar.</p>}
       <Feedback {...feedback} />
-      {!onClose && !review && <Link className="text-action" to="/cidadao/campanhas">Escolher outra campanha</Link>}
+      {blocked && <Feedback message={blocked} error />}
     </section>
-    <section className="panel booking-panel">
+    <div>
+    <section className={unitSchedule ? "panel unit-schedule-summary" : "panel booking-panel"}>
       <h2>Sua escolha</h2>
       <dl className="booking-details">
         <div><dt>Campanha</dt><dd>{campaign?.name ?? "—"}</dd></div>
         <div><dt>Unidade</dt><dd>{unit?.name ?? "—"}</dd></div>
-        {unit && <div><dt>Endereço</dt><dd>{unit.address}</dd></div>}
-        <div><dt>Data e horário</dt><dd>{selection ? dateLabel(selection.date) + " às " + selection.time : "Selecione um horário"}</dd></div>
+        {(unit || unitSchedule) && <div><dt>Endereço</dt><dd>{unit?.address ?? "—"}</dd></div>}
+        <div><dt>Data e horário</dt><dd>{unitSchedule ? <>{dateFilter ? dateLabel(dateFilter) : "—"}{currentSelection && <> <span>{currentSelection.time}</span></>}</> : selection ? dateLabel(selection.date) + " às " + selection.time : "Selecione um horário"}</dd></div>
       </dl>
       {review && selection ? <>
         <Button disabled={feedback.busy} onClick={async () => {
@@ -338,10 +360,24 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
           if (saved) onDone(`${previous ? "Horário atualizado" : "Reserva confirmada"}. ${campaign?.name} · ${unit?.name} · ${dateLabel(selection.date)} às ${selection.time}.`)
         }}>{previous ? "Confirmar reagendamento" : "Confirmar agendamento"}</Button>
         <Button variant="outline" disabled={feedback.busy} onClick={() => setReview(false)}>Escolher outro horário</Button>
-      </> : <Button disabled={!selection} onClick={() => setReview(true)}>Revisar agendamento <ArrowRight size={16} aria-hidden="true" /></Button>}
+      </> : <Button disabled={!canReview} onClick={() => { if (currentSelection && slotTime(currentSelection.date, currentSelection.time) > Date.now()) setReview(true); else setNow(Date.now()) }}>Revisar agendamento <ArrowRight size={16} aria-hidden="true" /></Button>}
     </section>
+    {unitSchedule && <p className="unit-schedule-advice">Leve um documento com foto, CPF e sua carteira de vacinação.</p>}
+    </div>
   </div>
   if (onClose) return <Modal title={title} onClose={onClose}>{form}</Modal>
+  if (unitSchedule) return <>
+    <header className="unit-schedule-heading">
+      <p className="breadcrumb">SAV <span aria-hidden="true">/</span> Cidadão</p>
+      <h1>Agendar vacinação</h1>
+      <p>Escolha onde e quando você quer receber sua vacina.</p>
+    </header>
+    <ol className="panel unit-schedule-steps" aria-label="Etapas do agendamento">
+      <li><span>1</span> Campanha</li><li aria-current="step"><span>2</span> Unidade e horário</li><li><span>3</span> Confirmação</li>
+    </ol>
+    {form}
+    <Link className="text-action unit-schedule-back" to={"/cidadao/campanhas" + (campaign ? "?" + new URLSearchParams({ campanha: campaign.id }) : "")}>← Voltar</Link>
+  </>
   return <>
     <PageHeading title={title} description="Escolha onde e quando você quer receber sua vacina." />
     <ol className="panel booking-steps" aria-label="Etapas do agendamento">
