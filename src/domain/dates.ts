@@ -1,34 +1,45 @@
-﻿import { isExists } from 'date-fns'
+﻿import { isExists } from "date-fns";
 
-export const TIME_ZONE = 'America/Sao_Paulo'
-export const CHANGE_NOTICE_MS = 2 * 60 * 60 * 1000
+export const TIME_ZONE = "America/Sao_Paulo";
+export const CHANGE_NOTICE_MS = 2 * 60 * 60 * 1000;
 
 export function today(now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now)
-  return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-')
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  return ["year", "month", "day"]
+    .map((type) => parts.find((part) => part.type === type)?.value)
+    .join("-");
 }
 
 export function shiftDate(date: string, days: number) {
-  const shifted = new Date(date + 'T12:00:00Z')
-  shifted.setUTCDate(shifted.getUTCDate() + days)
-  return shifted.toISOString().slice(0, 10)
+  const shifted = new Date(date + "T12:00:00Z");
+  shifted.setUTCDate(shifted.getUTCDate() + days);
+  return shifted.toISOString().slice(0, 10);
 }
 
 export function dateLabel(date: string) {
-  return date.split('-').reverse().join('/')
+  return date.split("-").reverse().join("/");
 }
 
 export function validDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
-  const [year, month, day] = value.split('-').map(Number)
-  return year >= 1900 && isExists(year, month - 1, day)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  return year >= 1900 && isExists(year, month - 1, day);
 }
 
 export function slotTime(date: string, time: string) {
   // Brasília uses UTC−03:00 for the appointment dates in this prototype.
-  return Date.parse(date + 'T' + time + ':00-03:00')
+  return Date.parse(date + "T" + time + ":00-03:00");
 }
 
 export function ageOn(birthDate: string, date: string) {
-  return Number(date.slice(0, 4)) - Number(birthDate.slice(0, 4)) - Number(date.slice(5) < birthDate.slice(5))
+  return (
+    Number(date.slice(0, 4)) -
+    Number(birthDate.slice(0, 4)) -
+    Number(date.slice(5) < birthDate.slice(5))
+  );
 }
