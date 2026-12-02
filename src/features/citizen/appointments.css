@@ -1,0 +1,11 @@
+﻿.citizen-appointments { display: grid; gap: var(--section-gap); }
+.citizen-appointments .page-heading h1 { font-size: 30px; line-height: 1.5; }
+.citizen-appointments .page-heading p { margin-top: 8px; }
+.citizen-appointments-table { overflow: hidden; }
+.citizen-appointments-table .data-table th:first-child { width: 29%; }
+.citizen-appointments-table .data-table th:nth-child(2),
+.citizen-appointments-table .data-table th:nth-child(3) { width: 13.3%; }
+.citizen-appointments-table .data-table th:nth-child(4) { width: 9.8%; }
+.citizen-appointments-table .data-table th:nth-child(5) { width: 15.8%; }
+.citizen-appointments-table .data-table th,
+.citizen-appointments-table .data-table td { padding: 12px; }

@@ -1,5 +1,6 @@
 ﻿import { BookingSteps } from "./booking-campaign";
 import "./unit-schedule.css";
+import "./appointments.css";
 import { useEffect, useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
@@ -132,13 +133,17 @@ export function CitizenAppointments() {
   const { data } = useSav();
   const session = data.session;
   const [dialog, setDialog] = useState<{
-    appointment: Appointment;
+    appointmentId: string;
     action: "details" | "change" | "cancel";
   }>();
   const [confirmation, setConfirmation] = useState("");
   const feedback = useFeedback();
   const [filter, setFilter] = useState<"all" | "next" | "history">("all");
-  const [now] = useState(Date.now);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(timer);
+  }, []);
   if (session?.role !== "citizen") return null;
   const mine = data.appointments
     .filter((item) => item.citizenId === session.citizenId)
@@ -147,14 +152,18 @@ export function CitizenAppointments() {
       ...appointmentDetails(data, appointment),
     }))
     .sort((a, b) =>
-      (b.slot.date + b.slot.time).localeCompare(a.slot.date + a.slot.time),
+      (a.slot.date + a.slot.time).localeCompare(b.slot.date + b.slot.time),
     );
 
-  const upcoming = mine.filter(({ appointment, slot }) => appointment.status === "scheduled" && slotTime(slot.date, slot.time) >= now);
-  const rows = filter === "all" ? mine : filter === "next" ? upcoming : mine.filter((item) => !upcoming.includes(item));
-  const details = dialog ? appointmentDetails(data, dialog.appointment) : undefined;
+  const isUpcoming = ({ appointment, slot }: (typeof mine)[number]) =>
+    appointment.status === "scheduled" && slotTime(slot.date, slot.time) > now;
+  const upcoming = mine.filter(isUpcoming);
+  const history = mine.filter((item) => !isUpcoming(item)).reverse();
+  const rows = filter === "all" ? [...upcoming, ...history] : filter === "next" ? upcoming : history;
+  const details = mine.find(({ appointment }) => appointment.id === dialog?.appointmentId);
+  const citizen = data.citizens.find((item) => item.id === session.citizenId);
   return (
-    <>
+    <div className="citizen-appointments">
       <PageHeading
         title="Meus agendamentos"
         description="Acompanhe suas reservas e seu histórico de vacinação."
@@ -163,40 +172,43 @@ export function CitizenAppointments() {
         }
       />
       <Feedback message={confirmation} />
-      <div className="panel history-filters" aria-label="Filtrar agendamentos">
+      <div className="panel history-filters" role="group" aria-label="Filtrar agendamentos">
         <Button variant={filter === "all" ? "default" : "outline"} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>Todos os registros</Button>
         <Button variant={filter === "next" ? "default" : "outline"} aria-pressed={filter === "next"} onClick={() => setFilter("next")}>Próximos atendimentos</Button>
-        <Button variant={filter === "history" ? "default" : "outline"} aria-pressed={filter === "history"} onClick={() => setFilter("history")}>Histórico: {mine.length - upcoming.length}</Button>
+        <Button variant={filter === "history" ? "default" : "outline"} aria-pressed={filter === "history"} onClick={() => setFilter("history")}>Histórico: {history.length}</Button>
       </div>
-      {rows.length ? <section className="panel table-wrap">
+      {rows.length ? <section className="panel table-wrap citizen-appointments-table">
         <table className="data-table">
           <caption className="sr-only">Meus agendamentos</caption>
           <thead><tr><th scope="col">Vacina / campanha</th><th scope="col">Unidade</th><th scope="col">Data</th><th scope="col">Horário</th><th scope="col">Status</th><th scope="col">Ação</th></tr></thead>
           <tbody>{rows.map(({ appointment, campaign, unit, slot }) => <tr key={appointment.id}>
             <td><strong>{campaign.name}</strong><small>{campaign.vaccine}</small></td><td>{unit.name}</td><td>{dateLabel(slot.date)}</td><td>{slot.time}</td>
             <td><Badge tone={appointment.status}>{statusLabels[appointment.status]}</Badge></td>
-            <td><Button variant="outline" onClick={() => setDialog({ appointment, action: "details" })}>Ver detalhes</Button></td>
+            <td><Button variant="outline" onClick={() => setDialog({ appointmentId: appointment.id, action: "details" })}>Ver detalhes</Button></td>
           </tr>)}</tbody>
         </table>
         <p className="table-footer">{rows.length} {rows.length === 1 ? "registro" : "registros"}</p>
-      </section> : <Empty>Nenhum agendamento nesta seção.</Empty>}
+      </section> : <Empty>{filter === "next" ? "Nenhum atendimento futuro agendado." : filter === "history" ? "Nenhum registro no histórico." : "Você ainda não tem agendamentos."}</Empty>}
       <Feedback message="Cancelamentos e reagendamentos podem ser feitos até 2 horas antes do atendimento." />
       {dialog?.action === "details" && details && <Modal title="Detalhes do agendamento" onClose={() => setDialog(undefined)}>
         <dl className="booking-details">
+          <div><dt>Cidadão</dt><dd>{citizen?.name}</dd></div>
           <div><dt>Campanha</dt><dd>{details.campaign.name}</dd></div>
-          <div><dt>Unidade</dt><dd>{details.unit.name} · {details.unit.address}</dd></div>
+          <div><dt>Vacina</dt><dd>{details.campaign.vaccine}</dd></div>
+          <div><dt>Unidade de saúde</dt><dd>{details.unit.name}</dd></div>
+          <div><dt>Endereço</dt><dd>{details.unit.address}</dd></div>
           <div><dt>Data e horário</dt><dd>{dateLabel(details.slot.date)} às {details.slot.time}</dd></div>
-          <div><dt>Status</dt><dd><Badge tone={dialog.appointment.status}>{statusLabels[dialog.appointment.status]}</Badge></dd></div>
+          <div><dt>Status</dt><dd><Badge tone={details.appointment.status}>{statusLabels[details.appointment.status]}</Badge></dd></div>
         </dl>
-        {canChange(dialog.appointment, details.slot) ? <div className="actions">
+        {canChange(details.appointment, details.slot, new Date(now)) ? <div className="actions">
           {campaignStatus(details.campaign) === "open" && <Button onClick={() => setDialog({ ...dialog, action: "change" })}>Reagendar</Button>}
           <Button variant="outline" onClick={() => setDialog({ ...dialog, action: "cancel" })}>Cancelar agendamento</Button>
-        </div> : dialog.appointment.status === "scheduled" && <p>Prazo de alteração encerrado.</p>}
+        </div> : details.appointment.status === "scheduled" && <p>Prazo de alteração encerrado.</p>}
       </Modal>}
-      {dialog?.action === "change" && (
+      {dialog?.action === "change" && details && (
         <Booking
-          campaignId={appointmentDetails(data, dialog.appointment).campaign.id}
-          previous={dialog.appointment}
+          campaignId={details.campaign.id}
+          previous={details.appointment}
           onClose={() => setDialog(undefined)}
           onDone={(text) => {
             setDialog(undefined);
@@ -223,7 +235,7 @@ export function CitizenAppointments() {
                         cancel(
                           snapshot,
                           session.citizenId,
-                          dialog.appointment.id,
+                          dialog.appointmentId,
                         ),
                       ),
                     "",
@@ -244,7 +256,7 @@ export function CitizenAppointments() {
           </div>
         </Modal>
       )}
-    </>
+    </div>
   );
 }
 
