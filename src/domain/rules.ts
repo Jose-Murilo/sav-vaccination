@@ -1,5 +1,5 @@
 ﻿import { ageOn, CHANGE_NOTICE_MS, dateLabel, slotTime, today } from "./dates";
-import { campaignInput, citizenInput, slotInput, unitInput } from "./models";
+import { campaignInput, citizenInput, citizenProfileInput, slotInput, unitInput } from "./models";
 import type {
   Appointment,
   Campaign,
@@ -79,6 +79,17 @@ export function registerCitizen(data: Data, input: CitizenInput, id: string) {
       "Este CPF já está cadastrado. Selecione o cadastro existente.",
     );
   data.citizens.push({ id, ...result.data });
+}
+
+export function updateCitizenProfile(data: Data, input: CitizenInput, citizenId: string) {
+  if (data.session?.role !== "citizen" || data.session.citizenId !== citizenId)
+    throw new Error("Você só pode alterar o seu próprio cadastro.");
+  const citizen = required(data.citizens, citizenId, "Cidadão não encontrado.");
+  const result = citizenProfileInput.safeParse(input);
+  if (!result.success) throw new Error(result.error.issues[0].message);
+  if (data.citizens.some((item) => item.id !== citizenId && item.cpf === result.data.cpf))
+    throw new Error("Este CPF já está cadastrado para outro cidadão.");
+  Object.assign(citizen, result.data);
 }
 
 export function saveCampaign(

@@ -23,6 +23,10 @@ export const citizenInput = z.object({
   email: z.email("Informe um e-mail válido.").optional(),
   municipality: nonEmpty.optional(),
 });
+export const citizenProfileInput = citizenInput.extend({
+  email: z.email("Informe um e-mail válido.").trim(),
+  municipality: nonEmpty,
+});
 const citizen = citizenInput.extend({ id });
 export const campaignInput = z
   .object({
