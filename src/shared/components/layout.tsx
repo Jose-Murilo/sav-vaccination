@@ -73,17 +73,17 @@ export function Layout({ role }: { role: Session['role'] }) {
       </div>
     </aside>
     <div className="shell-body min-w-0 flex-1">
-    <header className="shell-header">
+      <header className="shell-header">
       <span className="shell-title">Sistema de Agendamento de Vacinação</span>
       <div className="shell-account">
         <time className="shell-date" dateTime={today()}>{longDateLabel(today())}</time>
         <div className="shell-user"><strong>{identity}</strong><span>{nav.label}</span></div>
       </div>
-    </header>
-<main ref={main} id="main-content" tabIndex={-1} className="workspace">
+      </header>
+      <main ref={main} id="main-content" tabIndex={-1} className="workspace">
       <Feedback {...feedback} />
       <Outlet />
-    </main>
+      </main>
     </div>
   </div>
 }

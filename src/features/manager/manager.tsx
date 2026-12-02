@@ -2,7 +2,7 @@
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { BarChart3, MapPin, Plus } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { newId, updateData, useSav } from "@/data/store";
 import { dateLabel, shiftDate, today } from "@/domain/dates";
 import { campaignInput, slotInput, unitInput } from "@/domain/models";
@@ -30,73 +30,73 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { useFeedback } from "@/shared/hooks/use-feedback";
 
-export function ManagerDashboard() {
-  const { data } = useSav();
-  const [campaignId, setCampaignId] = useState("");
-  const result = indicators(data, campaignId);
-  return (
-    <>
-      <PageHeading
-        title="Visão geral"
-        description="Acompanhe os atendimentos e a capacidade da rede de vacinação."
-      />
-      <div className="panel filters">
-        <Field label="Campanha">
-          <select
-            value={campaignId}
-            onChange={(event) => setCampaignId(event.target.value)}
-          >
-            <option value="">Todas as campanhas</option>
-            {data.campaigns.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <Metrics
-        values={[
-          { label: "Agendamentos", value: result.total },
-          { label: "Comparecimentos", value: result.attended },
-          { label: "Faltas", value: result.missed },
-          { label: "Cancelamentos", value: result.cancelled },
-          { label: "Vagas totais", value: result.capacity },
-          { label: "Vagas ocupadas", value: result.used },
-          { label: "Ocupação", value: result.percent + "%" },
-        ]}
-      />
-      <section className="panel occupancy">
-        <div className="card-top">
-          <h2>
-            <BarChart3 size={21} aria-hidden="true" /> Ocupação de vagas
-          </h2>
-          <strong>{result.percent}%</strong>
+export function ManagerIndicators() {
+  return <ManagerDashboard detail />
+}
+
+export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
+  const { data } = useSav()
+  const [campaignId, setCampaignId] = useState("")
+  const result = indicators(data, campaignId)
+  const campaigns = data.campaigns.filter((item) => !campaignId || item.id === campaignId)
+  const latest = shiftDate(today(), 6)
+  const weeks = [3, 2, 1, 0].map((offset) => {
+    const start = shiftDate(latest, -offset * 7 - 6)
+    const end = shiftDate(start, 6)
+    const selection = { ...data, slots: data.slots.filter((slot) => slot.date >= start && slot.date <= end) }
+    return { start, end, ...indicators(selection, campaignId) }
+  })
+  const highest = Math.max(1, ...weeks.map((week) => week.total))
+  return <>
+    <PageHeading title={detail ? "Indicadores de vacinação" : "Visão geral"}
+      description={detail ? "Resultados consolidados para apoiar as decisões da sua rede." : "Acompanhe as campanhas, os atendimentos e a capacidade da rede."} />
+    <div className="panel filters"><Field label="Campanha"><select value={campaignId} onChange={(event) => setCampaignId(event.target.value)}>
+      <option value="">Todas as campanhas</option>{data.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+    </select></Field></div>
+    <Metrics values={[
+      { label: "Agendamentos", value: result.total }, { label: "Comparecimentos", value: result.attended },
+      { label: "Faltas", value: result.missed }, { label: "Cancelamentos", value: result.cancelled },
+    ]} />
+    <div className="indicator-layout">
+      {detail ? <section className="panel occupancy">
+        <h2>Agendamentos e comparecimentos</h2>
+        <p className="chart-legend"><span>Agendamentos</span><span>Comparecimentos</span></p>
+        <div className="weekly-chart">{weeks.map((week) => <div key={week.start}>
+          <div className="chart-columns" role="img" aria-label={dateLabel(week.start) + " a " + dateLabel(week.end) + ": " + week.total + " agendamentos e " + week.attended + " comparecimentos"}>
+            <span data-value={week.total} style={{ height: Math.max(2, week.total / highest * 85) + "%" }} />
+            <span data-value={week.attended} style={{ height: Math.max(2, week.attended / highest * 85) + "%" }} />
+          </div>
+          <small>{dateLabel(week.start).slice(0, 5)}</small>
+        </div>)}</div>
+      </section> : <section className="panel occupancy">
+        <h2>Gestão da rede</h2>
+        <p>{campaigns.filter((item) => campaignStatus(item) === "open").length} campanhas ativas · {data.units.length} unidades cadastradas</p>
+        <div className="actions">
+          <Link to="/gestor/campanhas" className="button button-outline">Gerenciar campanhas</Link>
+          <Link to="/gestor/vagas" className="button button-outline">Configurar vagas</Link>
+          <Link to="/gestor/indicadores" className="text-action">Ver indicadores</Link>
         </div>
-        <progress
-          value={result.used}
-          max={result.capacity || 1}
-          aria-label="Ocupação de vagas"
-        />
-        <p>
-          {result.capacity
-            ? `${result.used} de ${result.capacity} vagas ocupadas`
-            : "Ainda não há vagas configuradas para este filtro."}
-        </p>
-        {result.total === 0 && (
-          <p>Nenhum agendamento registrado para este filtro.</p>
-        )}
+      </section>}
+      <section className="panel occupancy">
+        <div className="card-top"><h2>Ocupação da rede</h2><strong>{result.percent}%</strong></div>
+        <progress value={result.used} max={result.capacity || 1} aria-label="Ocupação de vagas" />
+        <p>{result.used} de {result.capacity} vagas ocupadas</p>
+        <p>{result.capacity - result.used} vagas livres · Cancelamentos descontados da ocupação.</p>
       </section>
-      <div className="actions">
-        <Link to="/gestor/campanhas" className="button button-outline">
-          Gerenciar campanhas
-        </Link>
-        <Link to="/gestor/vagas" className="button button-outline">
-          Configurar vagas
-        </Link>
-      </div>
-    </>
-  );
+    </div>
+    {detail && <section className="panel table-wrap">
+      <h2 className="table-heading">Detalhamento por campanha</h2>
+      {campaigns.length ? <table className="data-table">
+        <caption className="sr-only">Indicadores por campanha</caption>
+        <thead><tr><th scope="col">Campanha</th><th scope="col">Agendamentos</th><th scope="col">Comparecimentos</th><th scope="col">Faltas</th><th scope="col">Cancelamentos</th></tr></thead>
+        <tbody>{campaigns.map((item) => {
+          const counts = indicators(data, item.id)
+          return <tr key={item.id}><th scope="row">{item.name}</th><td>{counts.total}</td><td>{counts.attended}</td><td>{counts.missed}</td><td>{counts.cancelled}</td></tr>
+        })}</tbody>
+      </table> : <Empty>Nenhuma campanha cadastrada.</Empty>}
+    </section>}
+    {!result.total && <Feedback message="Nenhum agendamento registrado para este filtro." />}
+  </>
 }
 
 export function ManagerCampaigns() {

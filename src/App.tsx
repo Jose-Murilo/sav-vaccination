@@ -1,6 +1,7 @@
 ﻿import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import {
   CitizenAppointments,
+  CitizenBooking,
   CitizenCampaigns,
   CitizenHome,
   CitizenProfile,
@@ -8,6 +9,7 @@ import {
 import {
   ManagerCampaigns,
   ManagerDashboard,
+  ManagerIndicators,
   ManagerSlots,
   ManagerUnits,
 } from "@/features/manager/manager";
@@ -26,6 +28,7 @@ export function AppRoutes() {
         <Route index element={<CitizenHome />} />
         <Route path="campanhas" element={<CitizenCampaigns />} />
         <Route path="agendar" element={<CitizenCampaigns />} />
+        <Route path="agendar/:campaignId" element={<CitizenBooking />} />
         <Route path="agendamentos" element={<CitizenAppointments />} />
         <Route path="cadastro" element={<CitizenProfile />} />
       </Route>
@@ -35,7 +38,7 @@ export function AppRoutes() {
       </Route>
       <Route path="gestor" element={<Layout role="manager" />}>
         <Route index element={<ManagerDashboard />} />
-        <Route path="indicadores" element={<ManagerDashboard />} />
+        <Route path="indicadores" element={<ManagerIndicators />} />
         <Route path="campanhas" element={<ManagerCampaigns />} />
         <Route path="unidades" element={<ManagerUnits />} />
         <Route path="vagas" element={<ManagerSlots />} />

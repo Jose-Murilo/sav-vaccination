@@ -32,13 +32,15 @@ As datas de demonstração são calculadas em relação à primeira inicializaç
 
 ## Organização e decisões
 
-- `src/features` contém as telas de sessão, cidadão, profissional e gestor. Forms e filtros usam estado local à tela.
+- `src/features` contém as telas de sessão, cidadão, profissional e gestor. Formulários e filtros usam estado local à tela.
 - `src/domain` contém os modelos e validações Zod, o horário de Brasília e as regras de cadastro, campanhas, vagas e agendamento.
 - `src/data` contém a base fictícia, a leitura e gravação JSON em LocalStorage e o estado compartilhado em Zustand.
 - `src/shared` e `src/index.css` concentram os componentes comuns e tokens visuais. O Figma é a fonte para estilo e layout. A Inter é servida com o próprio build.
 - O acesso por perfil é demonstrativo. As operações de escrita leem o LocalStorage dentro de uma trava exclusiva quando a Web Locks API está disponível. Sem essa API, a operação relê a versão mais recente antes de gravar, sem garantia de atomicidade entre abas. Outros navegadores ou dispositivos mantêm cópias independentes.
 - A idade é calculada na data da vacinação. Campanhas incluem o último dia do período. Reservas canceladas liberam a vaga. Comparecimentos e faltas permanecem no histórico e contam na ocupação do horário.
 - Use somente dados fictícios. O armazenamento fica restrito ao navegador e pode ser apagado pelas configurações locais.
+
+O escopo visual desta entrega é desktop. Os requisitos originais de layout mobile ficam para uma etapa posterior. O cabeçalho e o conteúdo usam o mesmo recuo de 32 px, com sidebar fixa de 256 px.
 
 ## Divergência da documentação original
 
