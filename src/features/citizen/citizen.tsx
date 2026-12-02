@@ -313,7 +313,7 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
   const title = review ? "Revisar agendamento" : previous ? "Reagendar vacinação" : "Agendar vacinação"
   const form = <div className={onClose ? "stack" : unitSchedule ? "unit-schedule-layout" : "booking-layout"}>
     <section className={onClose ? "stack" : unitSchedule ? "panel unit-schedule-card" : "panel booking-panel"}>
-      <div className="card-top"><h2>{campaign?.name ?? "Campanha indisponível"}</h2>{campaign && <Badge tone="open">{ageRange(campaign)}</Badge>}</div>
+      <div className="card-top"><h2>{campaign?.name ?? "Campanha indisponível"}</h2>{campaign && <Badge tone="open">{unitSchedule && campaign.maxAge === undefined ? (campaign.minAge === 0 ? "Todas as idades" : campaign.minAge + " anos ou mais") : ageRange(campaign)}</Badge>}</div>
       {!review && <>
         <div className={unitSchedule ? "unit-schedule-fields" : "filters"}>
           <Field label="Unidade de saúde"><select value={unitFilter} onChange={(event) => {
