@@ -1,7 +1,8 @@
-﻿import "./unit-schedule.css";
+﻿import { BookingSteps } from "./booking-campaign";
+import "./unit-schedule.css";
 import { useEffect, useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { newId, updateData, useSav } from "@/data/store";
 import { formatCpf } from "@/domain/cpf";
 import { dateLabel, longDateLabel, slotTime, today } from "@/domain/dates";
@@ -249,6 +250,8 @@ export function CitizenAppointments() {
 
 export function CitizenBooking() {
   const { campaignId = "" } = useParams()
+  const { state } = useLocation()
+  const backPath = state?.fromCampaignSelection === true ? "/cidadao/agendar" : "/cidadao/campanhas"
   const [params] = useSearchParams()
   const [receipt, setReceipt] = useState("")
   if (receipt) return <>
@@ -261,11 +264,12 @@ export function CitizenBooking() {
     </section>
   </>
   return <Booking key={campaignId + params.toString()} campaignId={campaignId} unitId={params.get("unidade") ?? ""} date={params.get("data") ?? ""}
-    onDone={setReceipt} />
+    backPath={backPath} onDone={setReceipt} />
 }
 
-function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone }: {
+function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone, backPath = "/cidadao/campanhas" }: {
   campaignId: string
+  backPath?: string
   unitId?: string
   date?: string
   previous?: Appointment
@@ -372,11 +376,9 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
       <h1>Agendar vacinação</h1>
       <p>Escolha onde e quando você quer receber sua vacina.</p>
     </header>
-    <ol className="panel unit-schedule-steps" aria-label="Etapas do agendamento">
-      <li><span>1</span> Campanha</li><li aria-current="step"><span>2</span> Unidade e horário</li><li><span>3</span> Confirmação</li>
-    </ol>
+    <BookingSteps current={2} />
     {form}
-    <Link className="text-action unit-schedule-back" to={"/cidadao/campanhas" + (campaign ? "?" + new URLSearchParams({ campanha: campaign.id }) : "")}>← Voltar</Link>
+    <Link className="text-action unit-schedule-back" to={backPath + (campaign ? "?" + new URLSearchParams({ campanha: campaign.id }) : "")}>← Voltar</Link>
   </>
   return <>
     <PageHeading title={title} description="Escolha onde e quando você quer receber sua vacina." />

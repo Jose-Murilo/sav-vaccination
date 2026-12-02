@@ -207,6 +207,29 @@ export function findCampaignAppointment(data: Data, citizenId: string, campaignI
   );
 }
 
+export function campaignBookingOptions(
+  data: Data,
+  campaign: Campaign,
+  citizen: Citizen | undefined,
+  matches: (slot: TimeSlot) => boolean = () => true,
+) {
+  const now = new Date();
+  const currentDate = today(now);
+  const status = campaignStatus(campaign, currentDate);
+  const slots = availableSlots(data, campaign.id, now).filter(matches);
+  const reservation = citizen && findCampaignAppointment(data, citizen.id, campaign.id);
+  const referenceDate = currentDate < campaign.startDate ? campaign.startDate : currentDate;
+  const eligibleSlots = citizen ? slots.filter((slot) => meetsCampaignAge(citizen, campaign, slot.date)) : slots;
+  const eligible = !citizen || (slots.length > 0
+    ? eligibleSlots.length > 0
+    : meetsCampaignAge(citizen, campaign, referenceDate));
+
+  return {
+    status, slots, eligibleSlots, reservation, eligible,
+    canChoose: status === "open" && !reservation && eligibleSlots.length > 0,
+  } as const;
+}
+
 export function book(
   data: Data,
   citizenId: string,

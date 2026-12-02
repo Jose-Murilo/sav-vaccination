@@ -2,9 +2,9 @@
 import { ArrowRight } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSav } from "@/data/store";
-import { dateLabel, today } from "@/domain/dates";
+import { dateLabel } from "@/domain/dates";
 import type { Campaign } from "@/domain/models";
-import { ageRange, availableSlots, campaignLabels, campaignStatus, findCampaignAppointment, meetsCampaignAge, occupied } from "@/domain/rules";
+import { ageRange, campaignBookingOptions, campaignLabels, occupied } from "@/domain/rules";
 import { Badge, Empty, Field, Modal } from "@/shared/components/common";
 import { Button } from "@/shared/components/ui/button";
 import "./campaigns.css";
@@ -40,15 +40,9 @@ export function CitizenCampaigns() {
     const configured = data.slots.filter((slot) => slot.campaignId === campaign.id && matches(slot));
     if (filters.unitId && !configured.length) return [];
 
-    const status = campaignStatus(campaign);
-    const slots = availableSlots(data, campaign.id).filter(matches);
+    const options = campaignBookingOptions(data, campaign, citizen, matches);
+    const { status, slots, reservation, eligible } = options;
     const count = slots.reduce((sum, slot) => sum + slot.capacity - occupied(data, slot.id), 0);
-    const reservation = citizen && findCampaignAppointment(data, citizen.id, campaign.id);
-    const referenceDate = today() < campaign.startDate ? campaign.startDate : today();
-    const eligible = !citizen || (slots.length
-      ? slots.some((slot) => meetsCampaignAge(citizen, campaign, slot.date))
-      : meetsCampaignAge(citizen, campaign, referenceDate));
-
     let context = "Campanha ainda não iniciada";
     if (status === "closed") context = "Campanha encerrada";
     else if (status === "open") {
@@ -56,7 +50,7 @@ export function CitizenCampaigns() {
       else if (!eligible) context = "Confira a faixa etária";
       else context = count === 1 ? "1 vaga disponível" : count ? count + " vagas disponíveis" : "Sem vagas disponíveis";
     }
-    return [{ campaign, status, slots, reservation, eligible, context } as const];
+    return [{ campaign, ...options, context }];
   });
 
   const details = rows.find(({ campaign }) => campaign.id === detailsId);
@@ -84,13 +78,12 @@ export function CitizenCampaigns() {
 
     <p className="campaigns-count" role="status">{rows.length} {rows.length === 1 ? "campanha encontrada" : "campanhas encontradas"}</p>
 
-    {rows.length ? <div className="citizen-campaign-grid">{rows.map(({ campaign, status, slots, reservation, eligible, context }) => {
-      const canChoose = status === "open" && !reservation && eligible && slots.length > 0;
+    {rows.length ? <div className="citizen-campaign-grid">{rows.map(({ campaign, status, eligibleSlots, canChoose, context }) => {
       const query = new URLSearchParams();
       if (filters.unitId) query.set("unidade", filters.unitId);
-      if (filters.month && slots[0]) {
-        query.set("data", slots[0].date);
-        query.set("unidade", slots[0].unitId);
+      if (filters.month && eligibleSlots[0]) {
+        query.set("data", eligibleSlots[0].date);
+        query.set("unidade", eligibleSlots[0].unitId);
       }
       const primary = status === "open";
       return <article className="panel citizen-campaign-card" key={campaign.id}>

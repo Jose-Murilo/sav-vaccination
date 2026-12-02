@@ -1,4 +1,5 @@
-﻿import { CitizenCampaigns } from "@/features/citizen/campaigns";
+﻿import { CitizenBookingCampaign } from "@/features/citizen/booking-campaign";
+import { CitizenCampaigns } from "@/features/citizen/campaigns";
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import {
   CitizenAppointments,
@@ -28,7 +29,7 @@ export function AppRoutes() {
       <Route path="cidadao" element={<Layout role="citizen" />}>
         <Route index element={<CitizenHome />} />
         <Route path="campanhas" element={<CitizenCampaigns />} />
-        <Route path="agendar" element={<CitizenCampaigns />} />
+        <Route path="agendar" element={<CitizenBookingCampaign />} />
         <Route path="agendar/:campaignId" element={<CitizenBooking />} />
         <Route path="agendamentos" element={<CitizenAppointments />} />
         <Route path="cadastro" element={<CitizenProfile />} />
