@@ -195,6 +195,18 @@ export function availableSlots(
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 }
 
+export function meetsCampaignAge(citizen: Pick<Citizen, "birthDate">, campaign: Campaign, date: string) {
+  const age = ageOn(citizen.birthDate, date);
+  return age >= campaign.minAge && (campaign.maxAge === undefined || age <= campaign.maxAge);
+}
+
+export function findCampaignAppointment(data: Data, citizenId: string, campaignId: string, excludedId?: string) {
+  const slotIds = new Set(data.slots.filter((slot) => slot.campaignId === campaignId).map((slot) => slot.id));
+  return data.appointments.find((item) =>
+    item.id !== excludedId && item.citizenId === citizenId && item.status !== "cancelled" && slotIds.has(item.slotId),
+  );
+}
+
 export function book(
   data: Data,
   citizenId: string,
@@ -237,21 +249,9 @@ export function book(
     throw new Error(
       "Este horário está fora do período disponível. Selecione outro horário.",
     );
-  const age = ageOn(citizen.birthDate, slot.date);
-  if (
-    age < campaign.minAge ||
-    (campaign.maxAge !== undefined && age > campaign.maxAge)
-  )
+  if (!meetsCampaignAge(citizen, campaign, slot.date))
     throw new Error(`Faixa etária da campanha: ${ageRange(campaign)}.`);
-  const duplicate = data.appointments.find(
-    (item) =>
-      item.id !== previousId &&
-      item.citizenId === citizenId &&
-      item.status !== "cancelled" &&
-      data.slots.some(
-        (other) => other.id === item.slotId && other.campaignId === campaign.id,
-      ),
-  );
+  const duplicate = findCampaignAppointment(data, citizenId, campaign.id, previousId);
   if (duplicate) {
     const other = required(
       data.slots,

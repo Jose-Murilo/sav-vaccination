@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { ArrowRight, CalendarDays, Plus, Syringe } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { newId, updateData, useSav } from "@/data/store";
 import { formatCpf } from "@/domain/cpf";
@@ -7,9 +7,7 @@ import { dateLabel, longDateLabel, slotTime } from "@/domain/dates";
 import type { Appointment, Data, TimeSlot } from "@/domain/models";
 import {
   ageRange,
-  availableSlots,
   book,
-  campaignLabels,
   campaignStatus,
   cancel,
   canChange,
@@ -115,123 +113,6 @@ export function CitizenProfile() {
           <dd>{citizen.phone || "Não informado"}</dd>
         </div>
       </dl>
-    </>
-  );
-}
-
-export function CitizenCampaigns() {
-  const { data } = useSav();
-  const [vaccine, setVaccine] = useState("");
-  const [params, setParams] = useSearchParams();
-  const selectedCampaignId = params.get("campanha");
-  const [unitId, setUnitId] = useState("");
-  const [date, setDate] = useState("");
-  const matching = (id: string) =>
-    availableSlots(data, id).filter(
-      (slot) =>
-        (!unitId || slot.unitId === unitId) && (!date || slot.date === date),
-    );
-  const list = data.campaigns
-    .map((campaign) => ({ campaign, slots: matching(campaign.id) }))
-    .filter(
-      ({ campaign, slots }) =>
-        (!selectedCampaignId || selectedCampaignId === campaign.id) && (!vaccine || campaign.vaccine === vaccine) &&
-        ((!unitId && !date) || slots.length > 0),
-    );
-  return (
-    <>
-      <PageHeading
-        title="Campanhas de vacinação"
-        description="Consulte os períodos, o público indicado e os horários disponíveis."
-      />
-      <div className="panel filters">
-        <Field label="Vacina">
-          <select
-            value={vaccine}
-            onChange={(event) => setVaccine(event.target.value)}
-          >
-            <option value="">Todas as vacinas</option>
-            {[...new Set(data.campaigns.map((item) => item.vaccine))].map(
-              (item) => (
-                <option key={item}>{item}</option>
-              ),
-            )}
-          </select>
-        </Field>
-        <Field label="Unidade">
-          <select
-            value={unitId}
-            onChange={(event) => setUnitId(event.target.value)}
-          >
-            <option value="">Todas as unidades</option>
-            {data.units.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label="Data da vacinação">
-          <input
-            type="date"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
-        </Field>
-        {(selectedCampaignId || vaccine || unitId || date) && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setParams({});
-              setVaccine("");
-              setUnitId("");
-              setDate("");
-            }}
-          >
-            Limpar filtros
-          </Button>
-        )}
-      </div>
-      {list.length ? (
-        <div className="card-grid">
-          {list.map(({ campaign, slots }) => {
-            const status = campaignStatus(campaign);
-            return (
-              <article key={campaign.id} className="panel campaign-card">
-                <div className="card-top">
-                  <span className="card-icon">
-                    <Syringe size={21} aria-hidden="true" />
-                  </span>
-                  <Badge tone={status}>{campaignLabels[status]}</Badge>
-                </div>
-                <h2>{campaign.name}</h2>
-                <p>
-                  {campaign.vaccine} · {ageRange(campaign)}
-                </p>
-                <p>
-                  <CalendarDays size={16} aria-hidden="true" />{" "}
-                  {dateLabel(campaign.startDate)} a{" "}
-                  {dateLabel(campaign.endDate)}
-                </p>
-                {status === "open" &&
-                  (slots.length ? (
-                    <Link className="button button-outline" to={"/cidadao/agendar/" + campaign.id + "?" + new URLSearchParams({ unidade: unitId, data: date })}>
-                      Ver horários <ArrowRight size={17} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <p>
-                      Sem vagas disponíveis. Altere os filtros ou consulte outra
-                      campanha.
-                    </p>
-                  ))}
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <Empty>Nenhuma campanha com vagas para os filtros selecionados.</Empty>
-      )}
-
     </>
   );
 }

@@ -1,0 +1,26 @@
+﻿.citizen-campaigns { display: grid; gap: var(--section-gap); }
+.campaigns-heading { padding-bottom: 8px; }
+.campaigns-heading h1 { margin: 14px 0 6px; font-size: 30px; line-height: 1.45; }
+.campaigns-heading > p:last-child { font-size: 14px; }
+.campaigns-breadcrumb { font-size: 12px; font-weight: 500; }
+.campaigns-breadcrumb span { margin-inline: 4px; }
+.campaign-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 292fr) minmax(0, 292fr) minmax(0, 260fr) minmax(100px, 188fr);
+  gap: var(--card-gap);
+  align-items: end;
+  padding: 15px 20px 22px;
+}
+.campaign-filters .field { font-size: 12px; font-weight: 600; gap: 8px; }
+.campaign-filters :is(input, select) { min-height: 46px; padding-inline: 14px; font-size: 13px; }
+.campaign-filters .button { margin-bottom: 1px; }
+.campaigns-count { margin-bottom: -4px; color: var(--foreground); font-size: 13px; font-weight: 600; }
+.citizen-campaign-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px var(--section-gap); }
+.citizen-campaign-card { display: flex; flex-direction: column; min-height: 224px; padding: 19px 21px 15px; border-radius: 12px; }
+.citizen-campaign-card .badge { align-items: center; min-height: 28px; padding: 4px 12px; border-radius: 6px; font-size: 11px; }
+.citizen-campaign-card h2 { margin: 13px 0 10px; font-size: 20px; line-height: 1.45; font-weight: 600; }
+.citizen-campaign-card p { font-size: 12px; }
+.citizen-campaign-card p span { margin-inline: 3px; }
+.citizen-campaign-card .campaign-context { margin: 11px 0 12px; }
+.citizen-campaign-card > .button { width: 100%; margin-top: auto; }
+.citizen-campaign-card .button-outline { border-color: var(--border); }

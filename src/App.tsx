@@ -1,8 +1,8 @@
-﻿import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+﻿import { CitizenCampaigns } from "@/features/citizen/campaigns";
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import {
   CitizenAppointments,
   CitizenBooking,
-  CitizenCampaigns,
   CitizenHome,
   CitizenProfile,
 } from "@/features/citizen/citizen";
