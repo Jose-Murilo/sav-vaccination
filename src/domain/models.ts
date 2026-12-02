@@ -20,6 +20,8 @@ export const citizenInput = z.object({
     "A data de nascimento não pode ser futura.",
   ),
   phone: z.string().trim(),
+  email: z.email("Informe um e-mail válido.").optional(),
+  municipality: nonEmpty.optional(),
 });
 const citizen = citizenInput.extend({ id });
 export const campaignInput = z

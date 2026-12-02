@@ -17,13 +17,14 @@ import {
   ProfessionalAgenda,
   ProfessionalDashboard,
 } from "@/features/professional/professional";
-import { Entry } from "@/features/session/entry";
+import { CitizenRegistration, Entry } from "@/features/session/entry";
 import { Layout } from "@/shared/components/layout";
 
 export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Entry />} />
+      <Route path="cadastro-cidadao" element={<CitizenRegistration />} />
       <Route path="cidadao" element={<Layout role="citizen" />}>
         <Route index element={<CitizenHome />} />
         <Route path="campanhas" element={<CitizenCampaigns />} />
