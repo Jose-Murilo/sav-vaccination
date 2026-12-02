@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Plus } from "lucide-react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { newId, updateData, useSav } from "@/data/store";
-import { formatCpf } from "@/domain/cpf";
 import { dateLabel, longDateLabel, slotTime, today } from "@/domain/dates";
 import type { Appointment, Data, TimeSlot } from "@/domain/models";
 import {
@@ -86,41 +85,7 @@ export function CitizenHome() {
   </div>
 }
 
-export function CitizenProfile() {
-  const { data } = useSav();
-  const session = data.session;
-  const citizen =
-    session?.role === "citizen"
-      ? data.citizens.find((item) => item.id === session.citizenId)
-      : undefined;
-  if (!citizen) return null;
-  return (
-    <>
-      <PageHeading
-        title="Meu cadastro"
-        description="Dados do cidadão selecionado para a demonstração."
-      />
-      <dl className="panel detail-grid">
-        <div>
-          <dt>Nome completo</dt>
-          <dd>{citizen.name}</dd>
-        </div>
-        <div>
-          <dt>CPF</dt>
-          <dd>{formatCpf(citizen.cpf)}</dd>
-        </div>
-        <div>
-          <dt>Data de nascimento</dt>
-          <dd>{dateLabel(citizen.birthDate)}</dd>
-        </div>
-        <div>
-          <dt>Telefone</dt>
-          <dd>{citizen.phone || "Não informado"}</dd>
-        </div>
-      </dl>
-    </>
-  );
-}
+export { CitizenProfile } from "./profile";
 
 function appointmentDetails(data: Data, appointment: Appointment) {
   const slot = data.slots.find((item) => item.id === appointment.slotId)!;
