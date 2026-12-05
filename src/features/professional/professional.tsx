@@ -1,12 +1,13 @@
 ﻿import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowRight, ClipboardList } from 'lucide-react'
+import { ArrowRight, CalendarCheck, CircleCheck, CircleX, ClipboardList, UserRoundX } from 'lucide-react'
 import { updateData, useSav } from '@/data/store'
 import { formatCpf } from '@/domain/cpf'
 import { dateLabel, today } from '@/domain/dates'
 import type { Appointment, Data } from '@/domain/models'
 import { recordAttendance, statusLabels } from '@/domain/rules'
-import { Badge, Empty, Feedback, Field, Metrics, Modal, PageHeading } from '@/shared/components/common'
+import { Badge, Empty, Feedback, Field, Modal, PageHeading } from '@/shared/components/common'
+import { DashboardMetrics } from '@/shared/components/dashboard'
 import { Button } from '@/shared/components/ui/button'
 import { useFeedback } from '@/shared/hooks/use-feedback'
 
@@ -27,17 +28,32 @@ export function ProfessionalDashboard() {
   const date = today()
   const rows = dailyAgenda(data, unitId, date)
   const count = (status: Appointment['status']) => rows.filter(({ appointment }) => appointment.status === status).length
-  return <>
-    <PageHeading title="Visão geral" description={`Resumo da agenda de ${dateLabel(date)}, no horário de Brasília.`} />
-    <div className="panel filters"><UnitSelect data={data} unitId={unitId} onChange={setUnitId} /></div>
-    <Metrics values={[
-      { label: 'Agendados', value: count('scheduled') }, { label: 'Compareceram', value: count('attended') },
-      { label: 'Faltaram', value: count('missed') }, { label: 'Cancelados', value: count('cancelled') },
-    ]} />
-    <section className="panel home-appointments"><ClipboardList size={25} aria-hidden="true" /><div><h2>Agenda de vacinação</h2><p>{rows.length ? 'Consulte a lista e registre o resultado dos atendimentos.' : 'Nenhum atendimento para esta unidade hoje.'}</p></div>
-      <Link to={'/profissional/agenda?' + new URLSearchParams({ unidade: unitId, data: date })} className="button button-outline">Abrir agenda <ArrowRight size={16} aria-hidden="true" /></Link>
+  const pending = rows.filter(({ appointment }) => appointment.status === 'scheduled')
+  const unit = data.units.find((item) => item.id === unitId)
+  const agendaPath = '/profissional/agenda?' + new URLSearchParams({ unidade: unitId, data: date })
+  return <div className="role-dashboard">
+    <p className="home-breadcrumb">SAV <span aria-hidden="true">/</span> Profissional</p>
+    <div className="home-heading"><PageHeading title="Visão geral" description={`Resumo da agenda de ${dateLabel(date)}, no horário de Brasília.`}
+      action={<Link to={agendaPath} className="button button-primary"><ClipboardList size={17} aria-hidden="true" /> Abrir agenda</Link>} /></div>
+    <div className="panel dashboard-filter"><UnitSelect data={data} unitId={unitId} onChange={setUnitId} /><p>Os dados abaixo correspondem à unidade selecionada e à agenda de hoje.</p></div>
+    <section className="dashboard-hero" aria-labelledby="professional-hero-title">
+      <div><p className="next-appointment-label">Agenda de hoje</p><h2 id="professional-hero-title">{unit?.name ?? 'Nenhuma unidade cadastrada'}</h2>
+        <p>{pending.length ? `${pending.length} ${pending.length === 1 ? 'atendimento pendente' : 'atendimentos pendentes'} de registro.` : 'Nenhum atendimento pendente de registro para hoje.'}</p></div>
+      <Link to={agendaPath} className="button button-light">Consultar agenda <ArrowRight size={16} aria-hidden="true" /></Link>
     </section>
-  </>
+    <DashboardMetrics values={[
+      { label: 'Agendados', value: count('scheduled'), hint: 'Aguardando atendimento', icon: CalendarCheck, tone: 'blue' },
+      { label: 'Compareceram', value: count('attended'), hint: 'Presenças registradas', icon: CircleCheck, tone: 'green' },
+      { label: 'Faltaram', value: count('missed'), hint: 'Ausências registradas', icon: UserRoundX, tone: 'amber' },
+      { label: 'Cancelados', value: count('cancelled'), hint: 'Agendamentos cancelados', icon: CircleX, tone: 'red' },
+    ]} />
+    <section className="dashboard-section" aria-labelledby="pending-agenda-title">
+      <div className="card-top"><h2 id="pending-agenda-title">Atendimentos pendentes</h2><Link to={agendaPath} className="text-action">Ver agenda <ArrowRight size={15} aria-hidden="true" /></Link></div>
+      {pending.length ? <><p>Até cinco agendamentos aguardando registro, em ordem de horário.</p><ul className="dashboard-agenda">{pending.slice(0, 5).map(({ appointment, citizen, campaign, slot }) => <li key={appointment.id}>
+        <time dateTime={`${slot.date}T${slot.time}`}>{slot.time}</time><div><strong>{citizen.name}</strong><p>{campaign.name}</p></div><Badge tone={appointment.status}>{statusLabels[appointment.status]}</Badge>
+      </li>)}</ul></> : <Empty>Nenhum agendamento pendente para esta unidade hoje.</Empty>}
+    </section>
+  </div>
 }
 
 function UnitSelect({ data, unitId, onChange }: { data: Data; unitId: string; onChange: (id: string) => void }) {

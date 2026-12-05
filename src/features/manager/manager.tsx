@@ -2,7 +2,7 @@
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MapPin, Plus } from "lucide-react";
+import { ArrowRight, CalendarDays, CalendarCheck, ChartNoAxesColumnIncreasing, CircleCheck, CircleX, MapPin, Plus, Syringe, UserRoundX } from "lucide-react";
 import { newId, updateData, useSav } from "@/data/store";
 import { dateLabel, shiftDate, today } from "@/domain/dates";
 import { campaignInput, slotInput, unitInput } from "@/domain/models";
@@ -27,6 +27,7 @@ import {
   Modal,
   PageHeading,
 } from "@/shared/components/common";
+import { DashboardMetrics } from "@/shared/components/dashboard";
 import { Button } from "@/shared/components/ui/button";
 import { useFeedback } from "@/shared/hooks/use-feedback";
 
@@ -39,6 +40,46 @@ export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
   const [campaignId, setCampaignId] = useState("")
   const result = indicators(data, campaignId)
   const campaigns = data.campaigns.filter((item) => !campaignId || item.id === campaignId)
+  if (!detail) {
+    const activeCount = campaigns.filter((item) => campaignStatus(item) === "open").length
+    const links = [
+      { to: "/gestor/campanhas", label: "Gerenciar campanhas", icon: Syringe },
+      { to: "/gestor/unidades", label: "Gerenciar unidades", icon: MapPin },
+      { to: "/gestor/vagas", label: "Configurar vagas", icon: CalendarDays },
+    ]
+    return <div className="role-dashboard">
+      <p className="home-breadcrumb">SAV <span aria-hidden="true">/</span> Gestor</p>
+      <div className="home-heading"><PageHeading title="Visão geral" description="Acompanhe as campanhas, os atendimentos e a capacidade da rede."
+        action={<Link className="button button-primary" to="/gestor/indicadores"><ChartNoAxesColumnIncreasing size={17} aria-hidden="true" /> Ver indicadores</Link>} /></div>
+      <div className="panel dashboard-filter"><Field label="Campanha"><select value={campaignId} onChange={(event) => setCampaignId(event.target.value)}>
+        <option value="">Todas as campanhas</option>{data.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></Field><p>Os indicadores e a ocupação consideram a campanha selecionada.</p></div>
+      <section className="dashboard-hero" aria-labelledby="manager-hero-title">
+        <div><p className="next-appointment-label">Gestão da vacinação</p><h2 id="manager-hero-title">Sua rede de saúde em um só lugar</h2>
+          <p>{activeCount} {activeCount === 1 ? "campanha ativa" : "campanhas ativas"} · {data.units.length} {data.units.length === 1 ? "unidade cadastrada" : "unidades cadastradas"}</p></div>
+        <Link to="/gestor/campanhas" className="button button-light">Ver campanhas <ArrowRight size={16} aria-hidden="true" /></Link>
+      </section>
+      <DashboardMetrics values={[
+        { label: "Agendamentos", value: result.total, hint: "Total de registros", icon: CalendarCheck, tone: "blue" },
+        { label: "Comparecimentos", value: result.attended, hint: "Presenças registradas", icon: CircleCheck, tone: "green" },
+        { label: "Faltas", value: result.missed, hint: "Ausências registradas", icon: UserRoundX, tone: "amber" },
+        { label: "Cancelamentos", value: result.cancelled, hint: "Agendamentos cancelados", icon: CircleX, tone: "red" },
+      ]} />
+      <div className="dashboard-columns">
+        <section className="dashboard-section dashboard-occupancy" aria-labelledby="occupancy-title">
+          <div className="card-top"><h2 id="occupancy-title">Ocupação da rede</h2><strong>{result.percent}%</strong></div>
+          <p>{result.used} de {result.capacity} vagas ocupadas</p>
+          <progress value={result.used} max={result.capacity || 1} aria-label="Ocupação de vagas" />
+          <dl><div><dt>Vagas disponíveis</dt><dd>{result.capacity - result.used}</dd></div><div><dt>Total de vagas</dt><dd>{result.capacity}</dd></div></dl>
+          <p>Cancelamentos descontados da ocupação.</p>
+        </section>
+        <section className="dashboard-section" aria-labelledby="manager-actions-title"><h2 id="manager-actions-title">Acesso rápido</h2><p>Gerencie a estrutura das campanhas de vacinação.</p>
+          <div className="dashboard-links">{links.map(({ to, label, icon: Icon }) => <Link key={to} to={to}><Icon size={19} aria-hidden="true" />{label}<ArrowRight size={16} aria-hidden="true" /></Link>)}</div>
+        </section>
+      </div>
+      {!result.total && <Feedback message="Nenhum agendamento registrado para este filtro." />}
+    </div>
+  }
   const latest = shiftDate(today(), 6)
   const weeks = [3, 2, 1, 0].map((offset) => {
     const start = shiftDate(latest, -offset * 7 - 6)
@@ -48,8 +89,8 @@ export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
   })
   const highest = Math.max(1, ...weeks.map((week) => week.total))
   return <>
-    <PageHeading title={detail ? "Indicadores de vacinação" : "Visão geral"}
-      description={detail ? "Resultados consolidados para apoiar as decisões da sua rede." : "Acompanhe as campanhas, os atendimentos e a capacidade da rede."} />
+    <PageHeading title="Indicadores de vacinação"
+      description="Resultados consolidados para apoiar as decisões da sua rede." />
     <div className="panel filters"><Field label="Campanha"><select value={campaignId} onChange={(event) => setCampaignId(event.target.value)}>
       <option value="">Todas as campanhas</option>{data.campaigns.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></Field></div>
@@ -58,7 +99,7 @@ export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
       { label: "Faltas", value: result.missed }, { label: "Cancelamentos", value: result.cancelled },
     ]} />
     <div className="indicator-layout">
-      {detail ? <section className="panel occupancy">
+      <section className="panel occupancy">
         <h2>Agendamentos e comparecimentos</h2>
         <p className="chart-legend"><span>Agendamentos</span><span>Comparecimentos</span></p>
         <div className="weekly-chart">{weeks.map((week) => <div key={week.start}>
@@ -68,15 +109,7 @@ export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
           </div>
           <small>{dateLabel(week.start).slice(0, 5)}</small>
         </div>)}</div>
-      </section> : <section className="panel occupancy">
-        <h2>Gestão da rede</h2>
-        <p>{campaigns.filter((item) => campaignStatus(item) === "open").length} campanhas ativas · {data.units.length} unidades cadastradas</p>
-        <div className="actions">
-          <Link to="/gestor/campanhas" className="button button-outline">Gerenciar campanhas</Link>
-          <Link to="/gestor/vagas" className="button button-outline">Configurar vagas</Link>
-          <Link to="/gestor/indicadores" className="text-action">Ver indicadores</Link>
-        </div>
-      </section>}
+      </section>
       <section className="panel occupancy">
         <div className="card-top"><h2>Ocupação da rede</h2><strong>{result.percent}%</strong></div>
         <progress value={result.used} max={result.capacity || 1} aria-label="Ocupação de vagas" />
@@ -84,7 +117,7 @@ export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
         <p>{result.capacity - result.used} vagas livres · Cancelamentos descontados da ocupação.</p>
       </section>
     </div>
-    {detail && <section className="panel table-wrap">
+    <section className="panel table-wrap">
       <h2 className="table-heading">Detalhamento por campanha</h2>
       {campaigns.length ? <table className="data-table">
         <caption className="sr-only">Indicadores por campanha</caption>
@@ -94,7 +127,7 @@ export function ManagerDashboard({ detail = false }: { detail?: boolean }) {
           return <tr key={item.id}><th scope="row">{item.name}</th><td>{counts.total}</td><td>{counts.attended}</td><td>{counts.missed}</td><td>{counts.cancelled}</td></tr>
         })}</tbody>
       </table> : <Empty>Nenhuma campanha cadastrada.</Empty>}
-    </section>}
+    </section>
     {!result.total && <Feedback message="Nenhum agendamento registrado para este filtro." />}
   </>
 }
