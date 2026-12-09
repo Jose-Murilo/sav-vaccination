@@ -2,7 +2,7 @@
 import "./unit-schedule.css";
 import "./appointments.css";
 import { useEffect, useState } from "react";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, ClipboardList, Clock, MapPin, Plus, Syringe } from "lucide-react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { newId, updateData, useSav } from "@/data/store";
 import { dateLabel, longDateLabel, slotTime, today } from "@/domain/dates";
@@ -278,7 +278,8 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
 
   const shown = slots.filter((slot) => slot.unitId === unitFilter && slot.date === dateFilter)
     .sort((a, b) => a.time.localeCompare(b.time))
-  const unit = data.units.find((item) => item.id === unitFilter)
+  const reviewPage = !onClose && review
+  const unit = data.units.find((item) => item.id === (reviewPage && selection ? selection.unitId : unitFilter))
   const unitSchedule = !onClose && !review
   const currentSelection = shown.find((slot) => slot.id === selection?.id && slot.date === selection.date && slot.time === selection.time)
   const citizen = data.citizens.find((item) => item.id === session.citizenId)
@@ -292,8 +293,7 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
   )
   const canReview = !!(currentSelection && !blocked && occupied(data, currentSelection.id) < currentSelection.capacity && (!unitSchedule || matchesAge(currentSelection)))
   const title = review ? "Revisar agendamento" : previous ? "Reagendar vacinação" : "Agendar vacinação"
-  const form = <div className={onClose ? "stack" : unitSchedule ? "unit-schedule-layout" : "booking-layout"}>
-    <section className={onClose ? "stack" : unitSchedule ? "panel unit-schedule-card" : "panel booking-panel"}>
+  const bookingPanel = <section className={onClose ? "stack" : unitSchedule ? "panel unit-schedule-card" : "panel booking-panel"}>
       <div className="card-top"><h2>{campaign?.name ?? "Campanha indisponível"}</h2>{campaign && <Badge tone="open">{unitSchedule && campaign.maxAge === undefined ? (campaign.minAge === 0 ? "Todas as idades" : campaign.minAge + " anos ou mais") : ageRange(campaign)}</Badge>}</div>
       {!review && <>
         <div className={unitSchedule ? "unit-schedule-fields" : "filters"}>
@@ -320,7 +320,39 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
       <Feedback {...feedback} />
       {blocked && <Feedback message={blocked} error />}
     </section>
-    <div>
+  const reviewDetails = [
+    { label: "Vacina", value: campaign?.vaccine ?? "—", icon: Syringe },
+    { label: "Unidade", value: unit?.name ?? "—", icon: Building2 },
+    { label: "Endereço", value: unit?.address ?? "—", icon: MapPin },
+    { label: "Data e horário", value: selection ? dateLabel(selection.date) + " às " + selection.time : "—", icon: CalendarDays },
+  ]
+  const form = <div className={onClose ? "stack" : unitSchedule ? "unit-schedule-layout" : "booking-review-layout"}>
+    {reviewPage ? <div className="booking-review-main">
+      {bookingPanel}
+      <section className="panel booking-review-card" aria-labelledby="booking-review-details-title">
+        <h2 id="booking-review-details-title">Detalhes do agendamento</h2>
+        <dl className="booking-review-details">
+          {reviewDetails.map(({ label, value, icon: Icon }) => <div className="booking-review-detail" key={label}>
+            <dt><span className="card-icon"><Icon size={20} aria-hidden="true" /></span><span>{label}</span></dt>
+            <dd>{value}</dd>
+          </div>)}
+        </dl>
+      </section>
+      <section className="panel booking-review-card" aria-labelledby="booking-review-preparation-title">
+        <h2 id="booking-review-preparation-title">Prepare-se para o atendimento</h2>
+        <div className="booking-review-preparation">
+          <div>
+            <span className="card-icon"><ClipboardList size={20} aria-hidden="true" /></span>
+            <div><h3>Documentos necessários</h3><p>Leve um documento com foto, CPF e sua carteira de vacinação.</p></div>
+          </div>
+          <div>
+            <span className="card-icon"><Clock size={20} aria-hidden="true" /></span>
+            <div><h3>Chegue com antecedência</h3><p>Confira o endereço e planeje sua chegada antes do horário agendado.</p></div>
+          </div>
+        </div>
+      </section>
+    </div> : bookingPanel}
+    <div className={reviewPage ? "booking-review-side" : undefined}>
     <section className={unitSchedule ? "panel unit-schedule-summary" : "panel booking-panel"}>
       <h2>Sua escolha</h2>
       <dl className="booking-details">
@@ -358,11 +390,10 @@ function Booking({ campaignId, unitId = "", date = "", previous, onClose, onDone
     <Link className="text-action unit-schedule-back" to={backPath + (campaign ? "?" + new URLSearchParams({ campanha: campaign.id }) : "")}>← Voltar</Link>
   </>
   return <>
-    <PageHeading title={title} description="Escolha onde e quando você quer receber sua vacina." />
-    <ol className="panel booking-steps" aria-label="Etapas do agendamento">
+    <PageHeading title={title} description="Confira as informações antes de confirmar sua vacinação." />
+    <ol className="panel booking-steps booking-review-steps" aria-label="Etapas do agendamento">
       <li>1. Campanha</li><li aria-current={!review ? "step" : undefined}>2. Unidade e horário</li><li aria-current={review ? "step" : undefined}>3. Revisão</li>
     </ol>
     {form}
-    <Feedback message="Leve um documento com foto, CPF e sua carteira de vacinação." />
   </>
 }
