@@ -39,3 +39,47 @@
 .unit-schedule-advice { margin-top: var(--section-gap); min-height: 52px; display: flex; align-items: center; padding: 12px 18px; border-radius: 8px; background: var(--secondary); color: var(--navy); font-size: 13px; font-weight: 500; }
 .unit-schedule-card .feedback { margin-top: 14px; }
 .unit-schedule-back { justify-self: start; }
+
+/* Review page only: keep the selection step and rescheduling dialog unchanged. */
+.booking-review-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: var(--section-gap);
+  align-items: start;
+}
+.booking-review-main { display: grid; gap: var(--card-gap); min-width: 0; }
+.booking-review-side { min-width: 0; }
+.booking-review-side .button { width: 100%; }
+.booking-review-main .card-top { flex-wrap: wrap; }
+.booking-review-card { display: grid; gap: 16px; padding: 24px; }
+.booking-review-details { display: grid; }
+.booking-review-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+}
+.booking-review-detail + .booking-review-detail { border-top: 1px solid var(--border); }
+.booking-review-detail:first-child { padding-top: 0; }
+.booking-review-detail:last-child { padding-bottom: 0; }
+.booking-review-detail dt { display: flex; gap: 12px; align-items: center; color: var(--muted-foreground); font-size: 14px; }
+.booking-review-detail dd { font-size: 14px; font-weight: 600; min-width: 0; }
+.booking-review-card .card-icon { flex: none; }
+.booking-review-preparation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.booking-review-preparation > div { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.booking-review-preparation > div + div { border-left: 1px solid var(--border); padding-left: 20px; }
+.booking-review-preparation h3 { font-size: 14px; font-weight: 600; line-height: 1.4; }
+.booking-review-preparation p { margin-top: 5px; font-size: 13px; line-height: 1.5; }
+.booking-review-steps { flex-wrap: wrap; gap: 12px 24px; }
+
+@media (max-width: 1100px) {
+  .booking-review-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .booking-review-layout .booking-panel, .booking-review-card { padding: 16px; }
+  .booking-review-detail { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .booking-review-detail dd { padding-left: calc(2.5rem + 12px); }
+  .booking-review-preparation { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .booking-review-preparation > div + div { border-left: 0; border-top: 1px solid var(--border); padding: 16px 0 0; }
+}
